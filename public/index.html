@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SplitStage — Code × Flower, side by side</title>
+  <meta name="description" content="Two videos in one synced split screen. Swap the right side with your own pictures and export the result as a single video.">
+  <meta name="theme-color" content="#060914">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060914'/%3E%3Cpath d='M32 10a22 22 0 1 0 0 44z' fill='%23ff6bb5'/%3E%3Cpath d='M32 10a22 22 0 1 1 0 44z' fill='%234df0b8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><b>Split</b>Stage</div>
+    <nav class="top-actions" aria-label="Main actions">
+      <button id="btnLayout" class="btn ghost" type="button" title="Switch layout (L)">⇄ Side by side</button>
+      <button id="btnFull" class="btn ghost" type="button" title="Fullscreen (F)">⛶ Fullscreen</button>
+      <button id="btnExport" class="btn primary" type="button" title="Record both panels into one video">⬇ Export video</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="stage-wrap" aria-label="Player">
+      <div id="stage" class="stage" data-layout="side">
+
+        <article id="panelA" class="panel" data-side="A" aria-label="Left panel">
+          <div class="media">
+            <video id="vidA" src="assets/left.mp4" poster="assets/left-poster.jpg" playsinline preload="auto"></video>
+            <canvas class="fx" hidden></canvas>
+            <div class="drop-hint">Drop to replace</div>
+          </div>
+          <div class="panel-bar">
+            <span class="tag">LEFT</span>
+            <span class="label" data-label>Original video</span>
+            <button class="icon-btn" type="button" data-act="mute" aria-label="Mute left panel" title="Mute / unmute (M)">🔊</button>
+            <button class="icon-btn" type="button" data-act="edit" aria-label="Edit left panel" title="Change this side">✎</button>
+          </div>
+        </article>
+
+        <article id="panelB" class="panel" data-side="B" aria-label="Right panel">
+          <div class="media">
+            <video id="vidB" src="assets/right.mp4" poster="assets/right-poster.jpg" playsinline preload="auto"></video>
+            <canvas class="fx" hidden></canvas>
+            <div class="drop-hint">Drop your pictures here</div>
+          </div>
+          <div class="panel-bar">
+            <span class="tag">RIGHT</span>
+            <span class="label" data-label>Original video</span>
+            <button class="icon-btn" type="button" data-act="mute" aria-label="Unmute right panel" title="Mute / unmute (N)">🔇</button>
+            <button class="icon-btn" type="button" data-act="edit" aria-label="Edit right panel" title="Change this side">✎</button>
+          </div>
+        </article>
+
+        <button id="bigPlay" class="big-play" type="button" aria-label="Play both videos">
+          <span class="tri" aria-hidden="true"></span><span>Tap to play both</span>
+        </button>
+
+        <div id="exportOverlay" class="export-overlay" hidden>
+          <div class="export-card" role="status" aria-live="polite">
+            <h3 id="exportTitle">Recording…</h3>
+            <p id="exportMsg">Keep this tab open and visible. Both panels are being recorded in real time.</p>
+            <div class="bar"><i id="exportBar"></i></div>
+            <div class="export-actions">
+              <a id="exportLink" class="btn primary" hidden download>⬇ Download video</a>
+              <button id="exportCancel" class="btn ghost" type="button">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="transport">
+        <button id="btnPlay" class="play" type="button" aria-label="Play / pause" title="Play / pause (Space)">▶</button>
+        <span id="tCur" class="time">0:00</span>
+        <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        <span id="tDur" class="time">0:00</span>
+        <select id="rate" aria-label="Speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+        <label class="switch" title="Loop the whole timeline; the shorter side repeats automatically">
+          <input id="loop" type="checkbox" checked><span>Loop</span>
+        </label>
+      </div>
+    </section>
+
+    <aside class="studio" aria-label="Studio">
+      <h2>Studio <small>make it yours</small></h2>
+
+      <div class="tabs" role="tablist" aria-label="Which side to edit">
+        <button role="tab" type="button" data-tab="A" aria-selected="false">Left side</button>
+        <button role="tab" type="button" data-tab="B" aria-selected="true">Right side</button>
+      </div>
+
+      <div class="seg" role="group" aria-label="Source">
+        <button type="button" data-mode="original" class="on">Original video</button>
+        <button type="button" data-mode="pictures">My pictures</button>
+        <button type="button" data-mode="custom">My video</button>
+      </div>
+
+      <div id="picsBox" class="box" hidden>
+        <label id="dropzone" class="dropzone" tabindex="0">
+          <input id="fileImgs" type="file" accept="image/*" multiple hidden>
+          <strong>＋ Add pictures</strong>
+          <span>Tap to choose, or drag &amp; drop. Add as many as you like.</span>
+        </label>
+        <ul id="thumbs" class="thumbs" aria-label="Your pictures"></ul>
+
+        <div class="field">
+          <label for="effect">Effect</label>
+          <select id="effect">
+            <option value="pixel">Pixel reveal (digital → sharp)</option>
+            <option value="dots">Dot mosaic (like the left video)</option>
+            <option value="kenburns">Slow zoom (Ken Burns)</option>
+            <option value="fade">Soft crossfade</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="secPer">Seconds per picture <b id="secPerVal">4</b>s</label>
+          <input id="secPer" type="range" min="1.5" max="10" step="0.5" value="4">
+        </div>
+      </div>
+
+      <div id="customBox" class="box" hidden>
+        <label class="dropzone" tabindex="0">
+          <input id="fileVid" type="file" accept="video/*" hidden>
+          <strong>＋ Choose a video</strong>
+          <span id="customName">It replaces this side and stays in sync.</span>
+        </label>
+      </div>
+
+      <div id="originalBox" class="box note">
+        <p>This side is playing the original clip. Pick <b>My pictures</b> to show your own photos with a reveal effect, or <b>My video</b> to swap in another clip.</p>
+      </div>
+
+      <button id="btnReset" class="btn ghost wide" type="button">↺ Restore both originals</button>
+
+      <h3>Ready-made files</h3>
+      <ul class="downloads">
+        <li><a href="assets/split-screen.mp4" download>split-screen.mp4</a> <small>1452×1280 · side by side</small></li>
+        <li><a href="assets/split-screen-reel.mp4" download>split-screen-reel.mp4</a> <small>1080×1920 · Reels / Shorts</small></li>
+      </ul>
+
+      <p class="hint">Shortcuts: <kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> seek · <kbd>M</kbd>/<kbd>N</kbd> mute left/right · <kbd>L</kbd> layout · <kbd>F</kbd> fullscreen</p>
+    </aside>
+  </main>
+
+  <footer class="foot">Everything you add stays in your browser — nothing is uploaded.</footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

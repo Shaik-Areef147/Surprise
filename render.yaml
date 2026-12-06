@@ -1,0 +1,5 @@
+services:
+  - type: web
+    name: splitstage
+    runtime: static
+    staticPublishPath: ./public
